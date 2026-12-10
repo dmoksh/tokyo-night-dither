@@ -17,3 +17,6 @@ assets/veo_clips/
 
 # Local agent instructions
 AGENTS.md
+
+# Private release / signing notes
+RELEASING.md
