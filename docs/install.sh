@@ -24,7 +24,7 @@ rm -rf "$DEST"
 cp -R "$TMP_DIR/extracted/TokyoNightDither.saver" "$DEST"
 
 echo "==> Clearing macOS download quarantine attribute..."
-xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+/usr/bin/xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
 
 echo "==> Refreshing macOS screen saver host..."
 killall legacyScreenSaver 2>/dev/null || true

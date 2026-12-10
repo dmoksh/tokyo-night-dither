@@ -19,10 +19,10 @@ curl -fsSL https://dmoksh.github.io/tokyo-night-dither/install.sh | bash
 ### Option 2: Manual Install
 
 1. Download **`TokyoNightDither.saver.zip`** from the [latest GitHub Release](https://github.com/dmoksh/tokyo-night-dither/releases/latest).
-2. Unzip it and double-click `TokyoNightDither.saver` (or copy it to `~/Library/Screen Savers/`).
-3. Because this free open-source build is ad-hoc signed rather than notarized with a paid Apple Developer account, run this once if macOS flags it:
+2. Unzip it and move `TokyoNightDither.saver` into `~/Library/Screen Savers/` (if you double-click and macOS shows *"Not Opened"*, click **Done**, not Move to Trash).
+3. Because this free open-source build is ad-hoc signed rather than notarized with a paid Apple Developer account, run this once to clear quarantine:
    ```bash
-   xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/TokyoNightDither.saver
+   /usr/bin/xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/TokyoNightDither.saver
    ```
    *(Or open **System Settings → Privacy & Security** and click **Open Anyway**.)*
 4. Select **System Settings → Screen Saver → Other → Tokyo Night Dither** and click **Options…** to customize.

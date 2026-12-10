@@ -627,8 +627,8 @@
       <div class="container">
         <h1>Tokyo Night Dither</h1>
         <p class="hero-sub">A native macOS screensaver rendering a fifteen-scene nocturnal Tokyo story in real-time 1-bit Metal dithering.</p>
-        <a class="primary-cta" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">
-          Download for macOS
+        <a class="primary-cta" href="#install">
+          Install for macOS
         </a>
 
         <div class="stage-wrap">
@@ -758,10 +758,10 @@
 
             <div class="gatekeeper-note">
               <h3>Why Terminal or one extra click?</h3>
-              <p>This project is distributed free without a paid Apple Developer ID notarization certificate. When you download a screensaver through a browser, macOS adds a quarantine flag that triggers an unverified developer prompt.</p>
-              <p>The one-line command above clears that flag automatically. If you install manually via browser, run this once after copying the file:</p>
+              <p>This project is distributed free without a paid Apple Developer ID notarization certificate. When you download a screensaver through a browser, macOS adds a quarantine flag and shows a "Not Opened" prompt.</p>
+              <p>The one-line command above avoids that prompt completely. If you install manually via browser, click <strong>Done</strong> (not Move to Trash), then run this once after copying the file (or click <strong>Open Anyway</strong> in <strong>System Settings → Privacy &amp; Security</strong>):</p>
               <div class="code-box" style="margin-bottom: 0;">
-                <code id="xattrCmd">xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/TokyoNightDither.saver</code>
+                <code id="xattrCmd">/usr/bin/xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/TokyoNightDither.saver</code>
                 <button type="button" class="copy-btn" data-copy="xattrCmd">Copy</button>
               </div>
             </div>
@@ -771,8 +771,8 @@
             <h3>Manual install</h3>
             <ol class="step-list">
               <li>Download <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">TokyoNightDither.saver.zip</a> and unzip it.</li>
-              <li>Double-click <code>TokyoNightDither.saver</code> to install, or move it into <code>~/Library/Screen Savers/</code>.</li>
-              <li>If macOS blocks it, open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (or run the <code>xattr</code> command on the left).</li>
+              <li>Move <code>TokyoNightDither.saver</code> into <code>~/Library/Screen Savers/</code> (or double-click it; if macOS shows "Not Opened", click <strong>Done</strong>, not Move to Trash).</li>
+              <li>Run the <code>/usr/bin/xattr</code> command on the left, or open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</li>
               <li>Open <strong>System Settings → Screen Saver → Other → Tokyo Night Dither</strong> and click <strong>Options</strong> to customize.</li>
             </ol>
 
