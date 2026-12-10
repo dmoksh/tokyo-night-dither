@@ -1,0 +1,19 @@
+# Build outputs
+build/
+
+# macOS metadata
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Scratch / intermediate generation outputs
+assets/raw_scenes/
+assets/extra_scenes/
+assets/veo_clips/
+
+# Local agent instructions
+AGENTS.md

@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tokyo Night Dither | macOS Screensaver</title>
+  <meta name="description" content="A native macOS screensaver rendering a fifteen-scene nocturnal Tokyo story in real-time 1-bit Bayer dithering via Metal. Universal binary for Apple Silicon and Intel.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1ede4;
+      --surface: #e7e1d5;
+      --ink: #131315;
+      --muted: #52504b;
+      --accent: #c93c32;
+      --accent-hover: #a82d24;
+      --line: rgba(19, 19, 21, 0.16);
+      --line-strong: rgba(19, 19, 21, 0.34);
+
+      --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --text-heading: 1.75rem;
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-size: var(--text-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg);
+      border-bottom: 1px solid transparent;
+      transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+
+    .site-header.is-scrolled {
+      background-color: rgba(241, 237, 228, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom-color: var(--line);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 24px;
+    }
+
+    .brand {
+      font-size: 1.1875rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      background-color: var(--accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 160ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--ink);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 48px 0 72px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      margin: 0 auto 18px;
+      max-width: 16ch;
+      font-size: clamp(2.85rem, 6.4vw, 5.25rem);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+    }
+
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 50ch;
+      font-size: var(--text-body);
+      color: var(--muted);
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 26px;
+      background-color: var(--ink);
+      color: var(--bg);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .primary-cta:hover,
+    .primary-cta:focus-visible {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Interactive Stage */
+    .stage-wrap {
+      margin-top: 44px;
+      text-align: left;
+    }
+
+    .stage-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: var(--ink);
+      border: 1px solid var(--ink);
+      overflow: hidden;
+    }
+
+    .stage-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      transition: opacity 180ms var(--ease-out);
+    }
+
+    .stage-frame img.is-swapping {
+      opacity: 0.72;
+    }
+
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0 0;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background-color: var(--surface);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .segmented button:hover {
+      color: var(--ink);
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background-color: var(--ink);
+      color: var(--bg);
+    }
+
+    .stage-caption {
+      margin: 12px 0 0;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    /* Sections */
+    section.block {
+      padding: 72px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 32px;
+      align-items: end;
+      margin-bottom: 40px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: var(--text-heading);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .section-head p {
+      margin: 0;
+      max-width: 60ch;
+      color: var(--muted);
+    }
+
+    /* Storyboard Gallery */
+    .story-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px 24px;
+    }
+
+    .story-item {
+      margin: 0;
+    }
+
+    .story-media {
+      aspect-ratio: 16 / 9;
+      background-color: var(--ink);
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+    }
+
+    .story-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+    }
+
+    .story-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .story-title {
+      font-size: var(--text-body);
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .story-desc {
+      margin: 4px 0 0;
+      font-size: var(--text-sm);
+      color: var(--muted);
+      max-width: 58ch;
+    }
+
+    /* Install Section */
+    .install-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .install-panel h3 {
+      margin: 0 0 10px;
+      font-size: var(--text-body);
+      font-weight: 700;
+    }
+
+    .install-panel p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    .code-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background-color: var(--ink);
+      color: var(--bg);
+      padding: 14px 16px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+
+    .code-box code {
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      appearance: none;
+      background-color: rgba(241, 237, 228, 0.14);
+      color: var(--bg);
+      border: 1px solid rgba(241, 237, 228, 0.28);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out);
+    }
+
+    .copy-btn:hover,
+    .copy-btn:focus-visible {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink);
+      max-width: 60ch;
+    }
+
+    .step-list li {
+      margin-bottom: 10px;
+    }
+
+    .step-list code {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      background-color: var(--surface);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .gatekeeper-note {
+      margin-top: 24px;
+      padding: 18px 20px;
+      background-color: var(--surface);
+      border-left: 3px solid var(--accent);
+    }
+
+    .gatekeeper-note h3 {
+      margin: 0 0 6px;
+      font-size: var(--text-body);
+      font-weight: 700;
+    }
+
+    .gatekeeper-note p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .gatekeeper-note p:last-child {
+      margin-bottom: 0;
+    }
+
+    .inline-link {
+      color: var(--ink);
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+
+    .inline-link:hover {
+      color: var(--accent);
+    }
+
+    /* Tables */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      padding: 14px 16px 14px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .spec-table th {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom-color: var(--line-strong);
+    }
+
+    .spec-table td {
+      font-size: var(--text-body);
+    }
+
+    .spec-table td:first-child {
+      font-weight: 600;
+      width: 28%;
+    }
+
+    .spec-table td:nth-child(2) {
+      width: 24%;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .spec-table kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      background-color: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 1px 7px;
+    }
+
+    .two-col-tables {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .two-col-tables h3 {
+      margin: 0 0 14px;
+      font-size: var(--text-body);
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--line);
+      padding: 32px 0 48px;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-links a {
+      text-decoration: none;
+      color: var(--muted);
+      transition: color 160ms var(--ease-out);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    @media (max-width: 820px) {
+      .section-head,
+      .story-grid,
+      .install-grid,
+      .two-col-tables {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .hero {
+        padding: 32px 0 56px;
+      }
+
+      section.block {
+        padding: 52px 0;
+      }
+
+      .nav-links {
+        gap: 16px;
+      }
+
+      .spec-table td:first-child,
+      .spec-table td:nth-child(2) {
+        width: auto;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header-inner {
+        height: 58px;
+      }
+
+      .nav-links li:first-child {
+        display: none;
+      }
+
+      .stage-controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .segmented {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true"></span>
+        Tokyo Night Dither
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#story">Story</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#options">Options</a></li>
+          <li><a href="https://github.com/dmoksh/tokyo-night-dither">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1>Tokyo Night Dither</h1>
+        <p class="hero-sub">A native macOS screensaver rendering a fifteen-scene nocturnal Tokyo story in real-time 1-bit Metal dithering.</p>
+        <a class="primary-cta" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">
+          Download for macOS
+        </a>
+
+        <div class="stage-wrap">
+          <div class="stage-frame">
+            <img
+              id="stageImg"
+              src="images/stage_her_paper.png"
+              width="1280"
+              height="720"
+              alt="Tokyo Night Dither 1-bit apartment cutaway showing Her cooking ramen in Paper & Ink black and white with red spot accents"
+            >
+          </div>
+
+          <div class="stage-controls">
+            <div class="control-group">
+              <span class="control-label">Character</span>
+              <div class="segmented" role="group" aria-label="Character preview">
+                <button type="button" data-char="her" aria-pressed="true">Her</button>
+                <button type="button" data-char="his" aria-pressed="false">His</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Palette</span>
+              <div class="segmented" role="group" aria-label="Color palette preview">
+                <button type="button" data-palette="paper" aria-pressed="true">Paper &amp; Ink</button>
+                <button type="button" data-palette="movie" aria-pressed="false">Movie Night</button>
+                <button type="button" data-palette="amber" aria-pressed="false">Warm Amber</button>
+                <button type="button" data-palette="mint" aria-pressed="false">Fluorescent Mint</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="stage-caption" id="stageCaption">
+            Default look: Solo Woman (Her), Paper &amp; Ink black and white with warm spot accents, 2 px fine dithering, no rain.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="story">
+      <div class="container">
+        <div class="section-head">
+          <h2>Fifteen quiet beats from station to futon</h2>
+          <p>Rendered at 24 fps through a single fullscreen Metal fragment shader with rising steam, drifting Tokyo trains, curtain breeze, CRT glow, and optional slow rain. Zero video decoding overhead.</p>
+        </div>
+
+        <div class="story-grid">
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_0_station.png" width="1280" height="720" loading="lazy" alt="Walking home from the elevated Tokyo train station past a glowing vending machine and a small stone Totoro statue">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Station walk</h3></div>
+              <p class="story-desc">Commuter train overhead, blinking railway signal, warm vending machine glow, and a weathered stone Totoro perched along the block wall.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_2_mailbox.png" width="1280" height="720" loading="lazy" alt="Checking the apartment mailbox under a fluorescent tube while a black cat sleeps curled up on the curb">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Checking mail</h3></div>
+              <p class="story-desc">Hum of the concrete alcove fluorescent tube, a curled-up black cat fast asleep on the curb, and a tiny Totoro tucked beside the bicycle.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_3_stairs.png" width="1280" height="720" loading="lazy" alt="Climbing the exterior metal switchback stairs to the third floor under a warm stairwell lamp">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Third-floor stairs</h3></div>
+              <p class="story-desc">Ascending the exterior switchback steps under an amber stairwell lamp as Tokyo Tower blinks across the dark skyline.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_7_ramen.png" width="1280" height="720" loading="lazy" alt="Close-up of steaming ramen noodles lifted with chopsticks over a gas stove flame">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Simmering ramen</h3></div>
+              <p class="story-desc">Intimate stovetop close-up with rising heat shimmer, flickering amber gas flame, and cable-knit sweater cuffs.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_12_kanji.png" width="1280" height="720" loading="lazy" alt="Over-the-shoulder close-up writing vertical Japanese kanji in a notebook next to steaming tea and a carved Totoro figurine">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Evening kanji</h3></div>
+              <p class="story-desc">Fountain pen writing vertical columns beside a paperback, steaming ceramic teacup, and carved Totoro desk paperweight.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="story-item">
+            <div class="story-media">
+              <img src="images/story_13_rain.png" width="1280" height="720" loading="lazy" alt="Standing by the open apartment windows watching Tokyo skyline with optional gentle drizzle outside">
+            </div>
+            <figcaption>
+              <div class="story-meta"><h3 class="story-title">Midnight window &amp; slow drizzle</h3></div>
+              <p class="story-desc">Pausing over Tokyo with a final cup of tea before lights out, with an optional gentle exterior drizzle toggle in Options.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="install">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install on any Mac in seconds</h2>
+          <p>Built as a Universal Binary for Apple Silicon (M1 through M4) and Intel Macs running macOS 13 Ventura or later. Free and open source.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-panel">
+            <h3>Fastest install via Terminal</h3>
+            <p>Open Terminal and paste this single command. It downloads the latest Universal Binary release, installs it into your Screen Savers folder, clears macOS browser quarantine, and opens System Settings.</p>
+            <div class="code-box">
+              <code id="installCmd">curl -fsSL https://dmoksh.github.io/tokyo-night-dither/install.sh | bash</code>
+              <button type="button" class="copy-btn" data-copy="installCmd">Copy</button>
+            </div>
+
+            <div class="gatekeeper-note">
+              <h3>Why Terminal or one extra click?</h3>
+              <p>This project is distributed free without a paid Apple Developer ID notarization certificate. When you download a screensaver through a browser, macOS adds a quarantine flag that triggers an unverified developer prompt.</p>
+              <p>The one-line command above clears that flag automatically. If you install manually via browser, run this once after copying the file:</p>
+              <div class="code-box" style="margin-bottom: 0;">
+                <code id="xattrCmd">xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/TokyoNightDither.saver</code>
+                <button type="button" class="copy-btn" data-copy="xattrCmd">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="install-panel">
+            <h3>Manual install</h3>
+            <ol class="step-list">
+              <li>Download <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">TokyoNightDither.saver.zip</a> and unzip it.</li>
+              <li>Double-click <code>TokyoNightDither.saver</code> to install, or move it into <code>~/Library/Screen Savers/</code>.</li>
+              <li>If macOS blocks it, open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (or run the <code>xattr</code> command on the left).</li>
+              <li>Open <strong>System Settings → Screen Saver → Other → Tokyo Night Dither</strong> and click <strong>Options</strong> to customize.</li>
+            </ol>
+
+            <h3 style="margin-top: 28px;">Standalone Preview App</h3>
+            <p>Want to explore all 15 scenes interactively in a window or fullscreen without touching System Settings? Grab <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightPreview.app.zip">TokyoNightPreview.app.zip</a> from the same release.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="options">
+      <div class="container">
+        <div class="section-head">
+          <h2>Options and defaults</h2>
+          <p>Open System Settings → Screen Saver → Tokyo Night Dither → Options to tailor the character, palette, pixel size, and atmosphere.</p>
+        </div>
+
+        <div class="two-col-tables">
+          <div>
+            <h3>Screensaver settings</h3>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>Default</th>
+                  <th>Choices</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Character</td>
+                  <td>Solo Woman (Her)</td>
+                  <td>Solo Woman (cream coat, red scarf, cardigan), Solo Man (dark coat &amp; knit), or Alternate Each Loop</td>
+                </tr>
+                <tr>
+                  <td>Palette</td>
+                  <td>Paper &amp; Ink</td>
+                  <td>Paper &amp; Ink (B&amp;W), Cinematic Movie Night, Warm Amber CRT, Cool Fluorescent Mint</td>
+                </tr>
+                <tr>
+                  <td>Pixel size</td>
+                  <td>Fine (2 px)</td>
+                  <td>Fine (2 px), Classic (3 px), Chunky (4 px)</td>
+                </tr>
+                <tr>
+                  <td>Tokyo drizzle</td>
+                  <td>Off</td>
+                  <td>Slow diagonal exterior rain outside walls and open windows</td>
+                </tr>
+                <tr>
+                  <td>Spot accents</td>
+                  <td>On</td>
+                  <td>Preserves warm red-orange highlights for scarf, stove flame, vending machine, and Tokyo Tower beacon</td>
+                </tr>
+                <tr>
+                  <td>Ink outlines</td>
+                  <td>On</td>
+                  <td>Subtle architectural and kanji penwork edge enhancement</td>
+                </tr>
+                <tr>
+                  <td>Retro clock bar</td>
+                  <td>Off</td>
+                  <td>Minimalist monospace top bar showing time, date, and scene title</td>
+                </tr>
+                <tr>
+                  <td>Contemplative pace</td>
+                  <td>Off</td>
+                  <td>Slows scene pacing to 65% speed for longer evening holds</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h3>Preview App shortcuts</h3>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><kbd>Space</kbd></td>
+                  <td>Jump to next scene</td>
+                </tr>
+                <tr>
+                  <td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td>
+                  <td>Switch color palettes</td>
+                </tr>
+                <tr>
+                  <td><kbd>C</kbd></td>
+                  <td>Cycle Her / His / Alternate</td>
+                </tr>
+                <tr>
+                  <td><kbd>R</kbd></td>
+                  <td>Toggle slow Tokyo drizzle</td>
+                </tr>
+                <tr>
+                  <td><kbd>T</kbd></td>
+                  <td>Toggle retro clock bar</td>
+                </tr>
+                <tr>
+                  <td><kbd>O</kbd></td>
+                  <td>Open Options sheet</td>
+                </tr>
+                <tr>
+                  <td><kbd>F</kbd></td>
+                  <td>Toggle fullscreen</td>
+                </tr>
+                <tr>
+                  <td><kbd>Q</kbd></td>
+                  <td>Quit Preview App</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Tokyo Night Dither · Native Metal 1-bit screensaver for macOS 13+ (Apple Silicon &amp; Intel)</span>
+      <div class="footer-links">
+        <a href="https://github.com/dmoksh/tokyo-night-dither">Source on GitHub</a>
+        <a href="https://github.com/dmoksh/tokyo-night-dither/releases/latest">Releases</a>
+        <a href="#install">Install guide</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const header = document.getElementById("siteHeader");
+      const onScroll = () => {
+        header.classList.toggle("is-scrolled", window.scrollY > 12);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      const stageImg = document.getElementById("stageImg");
+      const stageCaption = document.getElementById("stageCaption");
+      let currentChar = "her";
+      let currentPalette = "paper";
+
+      const paletteLabels = {
+        paper: "Paper & Ink black and white with warm spot accents",
+        movie: "Cinematic Movie Night with warm yellowish fluorescent light",
+        amber: "Warm Amber retro terminal",
+        mint: "Cool Fluorescent Mint"
+      };
+
+      const charLabels = {
+        her: "Solo Woman (Her)",
+        his: "Solo Man (His)"
+      };
+
+      function updateStage() {
+        const nextSrc = "images/stage_" + currentChar + "_" + currentPalette + ".png";
+        stageImg.classList.add("is-swapping");
+        const preload = new Image();
+        preload.onload = () => {
+          stageImg.src = nextSrc;
+          stageImg.alt = "Tokyo Night Dither 1-bit apartment cutaway showing " + charLabels[currentChar] + " cooking ramen in " + paletteLabels[currentPalette];
+          stageImg.classList.remove("is-swapping");
+        };
+        preload.src = nextSrc;
+
+        const isDefault = currentChar === "her" && currentPalette === "paper";
+        stageCaption.textContent = (isDefault ? "Default look: " : "Previewing: ")
+          + charLabels[currentChar] + ", " + paletteLabels[currentPalette] + ", 2 px fine dithering, no rain.";
+      }
+
+      document.querySelectorAll("[data-char]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentChar = btn.getAttribute("data-char");
+          document.querySelectorAll("[data-char]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          updateStage();
+        });
+      });
+
+      document.querySelectorAll("[data-palette]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentPalette = btn.getAttribute("data-palette");
+          document.querySelectorAll("[data-palette]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          updateStage();
+        });
+      });
+
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = document.getElementById(btn.getAttribute("data-copy"));
+          if (!target) return;
+          try {
+            await navigator.clipboard.writeText(target.textContent.trim());
+            const prev = btn.textContent;
+            btn.textContent = "Copied";
+            setTimeout(() => { btn.textContent = prev; }, 1600);
+          } catch (_) {
+            btn.textContent = "Select text";
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
