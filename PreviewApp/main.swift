@@ -47,7 +47,6 @@ final class PreviewWindow: NSWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var window: PreviewWindow?
     private var saverView: TokyoNightView?
-    private var timer: Timer?
 
     private func setupMainMenu() {
         let mainMenu = NSMenu()
@@ -94,15 +93,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
+        // ScreenSaverView drives animateOneFrame() at animationTimeInterval on its own once started
         view.startAnimation()
-        let t = Timer.scheduledTimer(withTimeInterval: view.animationTimeInterval, repeats: true) { [weak view] _ in
-            view?.animateOneFrame()
-        }
-        RunLoop.main.add(t, forMode: .common)
 
         self.window = win
         self.saverView = view
-        self.timer = t
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

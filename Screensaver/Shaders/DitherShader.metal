@@ -502,20 +502,24 @@ fragment float4 fragment_dither(
     float2 uvB = applyMicroWarpUV(rawUVB, sceneIndexB, t);
 
     float3 rgb;
+    float3 baseRGB; // raw artwork before atmosphere, used for ink edge detection
     int activeScene;
     float2 activeUV;
 
     if (transition > 0.001 && transitionStyle == 0) {
-        float3 colA = applyLivingAtmosphere(texA.sample(s, uvA).rgb, uvA, sceneIndexA, u);
-        float3 colB = applyLivingAtmosphere(texB.sample(s, uvB).rgb, uvB, sceneIndexB, u);
+        float3 rawA = texA.sample(s, uvA).rgb;
+        float3 rawB = texB.sample(s, uvB).rgb;
+        baseRGB = mix(rawA, rawB, transition);
+        float3 colA = applyLivingAtmosphere(rawA, uvA, sceneIndexA, u);
+        float3 colB = applyLivingAtmosphere(rawB, uvB, sceneIndexB, u);
         rgb = mix(colA, colB, transition);
         activeScene = (transition < 0.5) ? sceneIndexA : sceneIndexB;
         activeUV = (transition < 0.5) ? uvA : uvB;
     } else {
         activeScene = useB ? sceneIndexB : sceneIndexA;
         activeUV = useB ? uvB : uvA;
-        rgb = useB ? texB.sample(s, uvB).rgb : texA.sample(s, uvA).rgb;
-        rgb = applyLivingAtmosphere(rgb, activeUV, activeScene, u);
+        baseRGB = useB ? texB.sample(s, uvB).rgb : texA.sample(s, uvA).rgb;
+        rgb = applyLivingAtmosphere(baseRGB, activeUV, activeScene, u);
     }
 
     // Optional crisp architectural/penwork ink edge detection
@@ -530,7 +534,8 @@ fragment float4 fragment_dither(
             cR = useB ? texB.sample(s, uvB + float2(stepUV.x, 0.0)).rgb : texA.sample(s, uvA + float2(stepUV.x, 0.0)).rgb;
             cD = useB ? texB.sample(s, uvB + float2(0.0, stepUV.y)).rgb : texA.sample(s, uvA + float2(0.0, stepUV.y)).rgb;
         }
-        float lC = luminance(rgb);
+        // Compare raw artwork to raw neighbours so lighting, steam & rain never read as "edges"
+        float lC = luminance(baseRGB);
         float grad = abs(lC - luminance(cR)) + abs(lC - luminance(cD));
         float edgeStrength = (activeScene == 12) ? 0.36 : ((activeScene == 7) ? 0.18 : 0.24);
         inkEdge = smoothstep(0.11, 0.38, grad) * edgeStrength;

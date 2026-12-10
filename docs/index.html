@@ -183,6 +183,17 @@
       transform: translateY(-1px);
     }
 
+    .hero-note {
+      margin: 12px auto 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .hero-note a {
+      color: var(--ink);
+      text-underline-offset: 3px;
+    }
+
     /* Interactive Stage */
     .stage-wrap {
       margin-top: 44px;
@@ -627,9 +638,10 @@
       <div class="container">
         <h1>Tokyo Night Dither</h1>
         <p class="hero-sub">A native macOS screensaver rendering a fifteen-scene nocturnal Tokyo story in real-time 1-bit Metal dithering.</p>
-        <a class="primary-cta" href="#install">
-          Install for macOS
+        <a class="primary-cta" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">
+          Download for macOS
         </a>
+        <p class="hero-note">Unzip, then double-click <strong>TokyoNightDither.saver</strong>. macOS 13+, Apple Silicon &amp; Intel. <a href="#install">Other install options</a></p>
 
         <div class="stage-wrap">
           <div class="stage-frame">
@@ -749,12 +761,12 @@
 
         <div class="install-grid">
           <div class="install-panel">
-            <h3>Fastest install via Terminal</h3>
-            <p>Open Terminal and paste this single command. It downloads the latest Universal Binary release, installs it into your Screen Savers folder, and opens System Settings.</p>
-            <div class="code-box">
-              <code id="installCmd">curl -fsSL https://dmoksh.github.io/tokyo-night-dither/install.sh | bash</code>
-              <button type="button" class="copy-btn" data-copy="installCmd">Copy</button>
-            </div>
+            <h3>Download and double-click</h3>
+            <ol class="step-list">
+              <li>Download <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">TokyoNightDither.saver.zip</a> and unzip it.</li>
+              <li>Double-click <code>TokyoNightDither.saver</code> to install it (or move it into <code>~/Library/Screen Savers/</code>).</li>
+              <li>Open <strong>System Settings → Screen Saver → Other → Tokyo Night Dither</strong> and click <strong>Options</strong> to customize.</li>
+            </ol>
 
             <div class="gatekeeper-note">
               <h3>Signed and notarized by Apple</h3>
@@ -763,12 +775,12 @@
           </div>
 
           <div class="install-panel">
-            <h3>Manual install</h3>
-            <ol class="step-list">
-              <li>Download <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">TokyoNightDither.saver.zip</a> and unzip it.</li>
-              <li>Double-click <code>TokyoNightDither.saver</code> to install it (or move it into <code>~/Library/Screen Savers/</code>).</li>
-              <li>Open <strong>System Settings → Screen Saver → Other → Tokyo Night Dither</strong> and click <strong>Options</strong> to customize.</li>
-            </ol>
+            <h3>Or install via Terminal</h3>
+            <p>Paste this single command into Terminal. It downloads the latest Universal Binary release, installs it into your Screen Savers folder, and opens System Settings.</p>
+            <div class="code-box">
+              <code id="installCmd">curl -fsSL https://dmoksh.github.io/tokyo-night-dither/install.sh | bash</code>
+              <button type="button" class="copy-btn" data-copy="installCmd">Copy</button>
+            </div>
 
             <h3 style="margin-top: 28px;">Standalone Preview App</h3>
             <p>Want to explore all 15 scenes interactively in a window or fullscreen without touching System Settings? Grab <a class="inline-link" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightPreview.app.zip">TokyoNightPreview.app.zip</a> from the same release.</p>

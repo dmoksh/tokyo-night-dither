@@ -187,11 +187,18 @@ public final class TokyoNightView: ScreenSaverView {
     private var device: MTLDevice?
     private var commandQueue: MTLCommandQueue?
     private var pipelineState: MTLRenderPipelineState?
-    private var textures: [MTLTexture] = []
+    private var textures: [MTLTexture] = []          // pack for the current loop
+    private var nextLoopTextures: [MTLTexture] = []  // pack for the next loop (differs only in "Alternate Each Loop")
+    private var texturePackCache: [String: [MTLTexture]] = [:]
     private var loadedCharacterPrefix: String = ""
+    private var nextLoopCharacterPrefix: String = ""
     private var textureSize = SIMD2<Float>(1344, 756)
 
     private var elapsed: Double = 0.0
+    // The shader's clock is (elapsed - shaderTimeBase), rebased while the screen is fully dipped to ink,
+    // so it stays small: float32 hashes in the shader collapse once time grows past ~30 minutes.
+    private var shaderTimeBase: Double = 0.0
+    private let shaderTimeRebaseInterval: Double = 120.0
     private var lastFrameTimestamp: CFTimeInterval = 0.0
     private var manualTimeOffset: Double = 0.0
     private var lastLoopIndex: Int = -1
@@ -314,12 +321,23 @@ public final class TokyoNightView: ScreenSaverView {
         return "man"
     }
 
+    /// Selects the packs for this loop and the next one. Both are decoded up front and cached, so
+    /// "Alternate Each Loop" never decodes JPEGs mid-animation and the 14 → 0 dip can fade into the next character.
     private func ensureTexturesLoaded(loopIndex: Int) {
-        guard let device else { return }
-        let prefix = desiredPrefix(for: loopIndex)
-        if prefix == loadedCharacterPrefix && !textures.isEmpty {
-            return
+        guard device != nil else { return }
+        loadedCharacterPrefix = desiredPrefix(for: loopIndex)
+        nextLoopCharacterPrefix = desiredPrefix(for: loopIndex + 1)
+        textures = texturePack(for: loadedCharacterPrefix)
+        nextLoopTextures = texturePack(for: nextLoopCharacterPrefix)
+        let packsInUse: Set<String> = [loadedCharacterPrefix, nextLoopCharacterPrefix]
+        texturePackCache = texturePackCache.filter { packsInUse.contains($0.key) }
+    }
+
+    private func texturePack(for prefix: String) -> [MTLTexture] {
+        if let cachedPack = texturePackCache[prefix] {
+            return cachedPack
         }
+        guard let device else { return [] }
 
         let bundle = resourceBundle()
         let loader = MTKTextureLoader(device: device)
@@ -340,8 +358,15 @@ public final class TokyoNightView: ScreenSaverView {
                 textureSize = SIMD2<Float>(Float(tex.width), Float(tex.height))
             }
         }
-        self.textures = loaded
-        self.loadedCharacterPrefix = prefix
+        texturePackCache[prefix] = loaded
+        return loaded
+    }
+
+    /// Brightness multiplier of the dip-to-ink transition; mirrors `dipDarken` in DitherShader.metal.
+    private func inkDipBrightness(transition: Float) -> Float {
+        let halfProgress = transition < 0.5 ? transition * 2.0 : (transition - 0.5) * 2.0
+        let eased = halfProgress * halfProgress * (3.0 - 2.0 * halfProgress)
+        return transition < 0.5 ? 1.0 - eased : eased
     }
 
     private func setupPipeline(device: MTLDevice) {
@@ -564,8 +589,19 @@ public final class TokyoNightView: ScreenSaverView {
             flickerBoost = max(flickerBoost, Float(1.0 - localTime / 1.2) * 0.85)
         }
 
+        // Rebase the shader clock only while the screen is (almost) fully black, so the jump is invisible
+        if segA.transitionStyle == 1,
+           inkDipBrightness(transition: transition) < 0.05,
+           elapsed - shaderTimeBase > shaderTimeRebaseInterval {
+            shaderTimeBase = elapsed
+        }
+        let shaderTime = Float(elapsed - shaderTimeBase)
+
+        // The last segment fades into scene 0 of the *next* loop's pack (another character in "Alternate Each Loop")
+        let wrapsToNextLoop = (nextIndex == 0) && !nextLoopTextures.isEmpty
+        let texBPack = wrapsToNextLoop ? nextLoopTextures : textures
         let texA = textures[min(segA.sceneIndex, textures.count - 1)]
-        let texB = textures[min(segB.sceneIndex, textures.count - 1)]
+        let texB = texBPack[min(segB.sceneIndex, texBPack.count - 1)]
 
         // Update optional minimalist retro clock bar (skip in tiny System Settings thumbnail preview)
         let shouldShowClock = prefs.showClockBar && !isPreview
@@ -577,7 +613,8 @@ public final class TokyoNightView: ScreenSaverView {
             let secKey = Int(Date().timeIntervalSinceReferenceDate) * 100 + activeSeg.sceneIndex
             if secKey != lastClockUpdateSec {
                 lastClockUpdateSec = secKey
-                let tag = (loadedCharacterPrefix == "woman") ? "HER EVENING" : "HIS EVENING"
+                let activePrefix = (transition > 0.5 && wrapsToNextLoop) ? nextLoopCharacterPrefix : loadedCharacterPrefix
+                let tag = (activePrefix == "woman") ? "HER EVENING" : "HIS EVENING"
                 clockBar.update(
                     sceneIndex: activeSeg.sceneIndex,
                     totalScenes: segs.count,
@@ -612,7 +649,7 @@ public final class TokyoNightView: ScreenSaverView {
             panAndZoomA: SIMD4<Float>(panA.x, panA.y, zoomA, Float(segA.sceneIndex)),
             panAndZoomB: SIMD4<Float>(panB.x, panB.y, zoomB, Float(segB.sceneIndex)),
             anchors: SIMD4<Float>(activeSteam.x, activeSteam.y, fluorescentAnchor.x, fluorescentAnchor.y),
-            timing: SIMD4<Float>(Float(elapsed), transition, 1.0, flickerBoost),
+            timing: SIMD4<Float>(shaderTime, transition, 1.0, flickerBoost),
             atmosphere: SIMD4<Float>(prefs.enableRain ? 1.0 : 0.0, computeTimeOfDayShift(), 0.0, 0.0),
             flags: SIMD4<Int32>(
                 Int32(prefs.paletteMode),
