@@ -2,7 +2,7 @@ import Cocoa
 import ScreenSaver
 
 final class TokyoNightPreferences {
-    static let moduleName = "com.antigravity.TokyoNightDither"
+    static let moduleName = "io.github.dmoksh.TokyoNightDither"
 
     private let defaults: UserDefaults
 

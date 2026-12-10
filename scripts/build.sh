@@ -110,13 +110,15 @@ cat > "$PREVIEW_APP/Contents/Info.plist" << 'EOF'
     <key>CFBundleExecutable</key>
     <string>TokyoNightPreview</string>
     <key>CFBundleIdentifier</key>
-    <string>com.antigravity.TokyoNightPreview</string>
+    <string>io.github.dmoksh.TokyoNightPreview</string>
     <key>CFBundleName</key>
     <string>Tokyo Night Preview</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.0.1</string>
+    <key>CFBundleVersion</key>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>
