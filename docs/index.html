@@ -3,8 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tokyo Night Dither | macOS Screensaver</title>
-  <meta name="description" content="A native macOS screensaver rendering a fifteen-scene nocturnal Tokyo story in real-time 1-bit Bayer dithering via Metal. Universal binary for Apple Silicon and Intel.">
+  <title>Tokyo Night Dither — 1-Bit Metal macOS Screensaver</title>
+  <meta name="description" content="A native macOS screensaver rendering a 15-scene nocturnal Tokyo evening in real-time 1-bit Bayer dithering via Metal. Signed, Apple-notarized, free & open source.">
+  <link rel="canonical" href="https://dmoksh.github.io/tokyo-night-dither/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23131315'/%3E%3Crect x='4' y='4' width='24' height='24' fill='%23f1ede4'/%3E%3Crect x='8' y='8' width='6' height='6' fill='%23131315'/%3E%3Crect x='18' y='8' width='6' height='6' fill='%23131315'/%3E%3Crect x='8' y='18' width='6' height='6' fill='%23131315'/%3E%3Crect x='18' y='18' width='6' height='6' fill='%23c93c32'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dmoksh.github.io/tokyo-night-dither/">
+  <meta property="og:title" content="Tokyo Night Dither — 1-Bit Metal macOS Screensaver">
+  <meta property="og:description" content="A 15-scene nocturnal Tokyo story rendered live at 24 fps through a single Metal 1-bit Bayer dither shader. Her & His editions, 4 palettes, signed & Apple-notarized, free & open source.">
+  <meta property="og:image" content="https://dmoksh.github.io/tokyo-night-dither/images/stage_her_paper.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="Tokyo Night Dither 1-bit Bayer dithered macOS screensaver showing a third-floor Tokyo apartment cutaway at night">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tokyo Night Dither — 1-Bit Metal macOS Screensaver">
+  <meta name="twitter:description" content="A 15-scene nocturnal Tokyo story rendered live at 24 fps through a single Metal 1-bit Bayer dither shader. Signed, Apple-notarized, free & open source.">
+  <meta name="twitter:image" content="https://dmoksh.github.io/tokyo-night-dither/images/stage_her_paper.png">
+  <meta name="twitter:image:alt" content="Tokyo Night Dither 1-bit Bayer dithered macOS screensaver cutaway">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -209,12 +224,18 @@
       overflow: hidden;
     }
 
-    .stage-frame img {
+    .stage-frame img,
+    .stage-frame video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       image-rendering: pixelated;
       transition: opacity 180ms var(--ease-out);
+      display: block;
+    }
+
+    .stage-frame [hidden] {
+      display: none !important;
     }
 
     .stage-frame img.is-swapping {
@@ -641,20 +662,42 @@
         <a class="primary-cta" href="https://github.com/dmoksh/tokyo-night-dither/releases/latest/download/TokyoNightDither.saver.zip">
           Download for macOS
         </a>
-        <p class="hero-note">Unzip, then double-click <strong>TokyoNightDither.saver</strong>. macOS 13+, Apple Silicon &amp; Intel. <a href="#install">Other install options</a></p>
+        <p class="hero-note">Signed &amp; notarized by Apple · Free &amp; open source · macOS 13+ (Apple Silicon &amp; Intel). Unzip &amp; double-click <strong>TokyoNightDither.saver</strong>. <a href="#install">Other install options</a></p>
 
         <div class="stage-wrap">
           <div class="stage-frame">
+            <video
+              id="stageVideo"
+              src="media/showcase.mp4"
+              poster="images/stage_her_paper.png"
+              width="1280"
+              height="720"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="20-second live Metal shader showcase of Tokyo Night Dither showing station walk, mailbox with sleeping cat, lights flickering on, simmering ramen, vertical kanji, slow rain, and all four palettes"
+            ></video>
             <img
               id="stageImg"
               src="images/stage_her_paper.png"
               width="1280"
               height="720"
+              hidden
               alt="Tokyo Night Dither 1-bit apartment cutaway showing Her cooking ramen in Paper & Ink black and white with red spot accents"
             >
           </div>
 
           <div class="stage-controls">
+            <div class="control-group">
+              <span class="control-label">Preview</span>
+              <div class="segmented" role="group" aria-label="Stage view mode">
+                <button type="button" data-mode="reel" aria-pressed="true">Live Reel</button>
+                <button type="button" data-mode="stills" aria-pressed="false">Stills</button>
+              </div>
+            </div>
+
             <div class="control-group">
               <span class="control-label">Character</span>
               <div class="segmented" role="group" aria-label="Character preview">
@@ -675,7 +718,7 @@
           </div>
 
           <p class="stage-caption" id="stageCaption">
-            Default look: Solo Woman (Her), Paper &amp; Ink black and white with warm spot accents, 2 px fine dithering, no rain.
+            Live 20-second Metal shader capture (24 fps): station walk, mailbox with sleeping cat, fluorescent lights on, ramen &amp; kanji close-ups, slow drizzle, and all four palettes. Pick any Character or Palette to compare stills.
           </p>
         </div>
       </div>
@@ -922,8 +965,10 @@
       window.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
 
+      const stageVideo = document.getElementById("stageVideo");
       const stageImg = document.getElementById("stageImg");
       const stageCaption = document.getElementById("stageCaption");
+      let currentMode = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "stills" : "reel";
       let currentChar = "her";
       let currentPalette = "paper";
 
@@ -939,7 +984,29 @@
         his: "Solo Man (His)"
       };
 
-      function updateStage() {
+      function syncModeButtons() {
+        document.querySelectorAll("[data-mode]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === currentMode));
+        });
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        syncModeButtons();
+        if (currentMode === "reel") {
+          stageImg.hidden = true;
+          stageVideo.hidden = false;
+          stageVideo.play().catch(() => {});
+          stageCaption.textContent = "Live 20-second Metal shader capture (24 fps): station walk, mailbox with sleeping cat, fluorescent lights on, ramen & kanji close-ups, slow drizzle, and all four palettes. Pick any Character or Palette to compare stills.";
+        } else {
+          stageVideo.pause();
+          stageVideo.hidden = true;
+          stageImg.hidden = false;
+          updateStageStill();
+        }
+      }
+
+      function updateStageStill() {
         const nextSrc = "images/stage_" + currentChar + "_" + currentPalette + ".png";
         stageImg.classList.add("is-swapping");
         const preload = new Image();
@@ -955,13 +1022,19 @@
           + charLabels[currentChar] + ", " + paletteLabels[currentPalette] + ", 2 px fine dithering, no rain.";
       }
 
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setMode(btn.getAttribute("data-mode"));
+        });
+      });
+
       document.querySelectorAll("[data-char]").forEach((btn) => {
         btn.addEventListener("click", () => {
           currentChar = btn.getAttribute("data-char");
           document.querySelectorAll("[data-char]").forEach((b) => {
             b.setAttribute("aria-pressed", String(b === btn));
           });
-          updateStage();
+          setMode("stills");
         });
       });
 
@@ -971,9 +1044,11 @@
           document.querySelectorAll("[data-palette]").forEach((b) => {
             b.setAttribute("aria-pressed", String(b === btn));
           });
-          updateStage();
+          setMode("stills");
         });
       });
+
+      setMode(currentMode);
 
       document.querySelectorAll("[data-copy]").forEach((btn) => {
         btn.addEventListener("click", async () => {
