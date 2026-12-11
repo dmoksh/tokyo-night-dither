@@ -195,7 +195,7 @@ for frame in 0..<totalFrames {
         panAndZoomA: SIMD4<Float>(panA.x, panA.y, zoomA, Float(b.sceneA)),
         panAndZoomB: SIMD4<Float>(panB.x, panB.y, zoomB, Float(b.sceneB)),
         anchors: SIMD4<Float>(sp.x, sp.y, fluorescentAnchor.x, fluorescentAnchor.y),
-        timing: SIMD4<Float>(Float(t), transition, 2.0, flickerBoost),
+        timing: SIMD4<Float>(Float(t), transition, 1.0, flickerBoost),
         atmosphere: SIMD4<Float>(activeRain, 0.0, 0.0, 0.0),
         flags: SIMD4<Int32>(activePalette, 1, 1, b.transitionStyle)
     )
